@@ -1,4 +1,4 @@
-import {AppAPIError} from "../utils/api-message";
+import { AppAPIError } from "../utils/api-message.js";
 
 // eslint-disable-next-line no-unused-vars
 export const errorMiddleWare = (

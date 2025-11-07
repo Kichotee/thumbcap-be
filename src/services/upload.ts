@@ -1,17 +1,26 @@
 import { Storage } from "@google-cloud/storage";
 // Assuming keyfile is a JSON object with 'client_email' and 'private_key' -use locally
 import keyfile from "../absolute-surf-476512-k6-ea5d2e88dba5.json";
-import { AppAPIError } from "../utils/api-message";
+import { AppAPIError } from "../utils/api-message.js";
 import ffmpeg from "ffmpeg";
+import fs from "node:fs";
+import path from "node:path";
 
 export class UploadService {
   private storage: Storage;
   private bucketName: string = "";
 
   // The imported keyfile contents are available directly here
-  private credentials = keyfile;
+  // private credentials = keyfile;
+  private credentials: { client_email: string; private_key: string };
 
   constructor() {
+    const keyfilePath = path.resolve(
+      process.cwd(),
+      "src/absolute-surf-476512-k6-ea5d2e88dba5.json"
+    );
+    const raw = fs.readFileSync(keyfilePath, "utf-8");
+    this.credentials = JSON.parse(raw);
     // 1. Check for the necessary keys in the imported JSON object
     // uncomment credential check locally
     if (!this.credentials.private_key || !this.credentials.client_email) {
