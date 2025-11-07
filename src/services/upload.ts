@@ -1,6 +1,6 @@
 import { Storage } from "@google-cloud/storage";
 // Assuming keyfile is a JSON object with 'client_email' and 'private_key' -use locally
-import keyfile from "../../absolute-surf-476512-k6-ea5d2e88dba5.json";
+import keyfile from "../absolute-surf-476512-k6-ea5d2e88dba5.json";
 import { AppAPIError } from "../utils/api-message";
 import ffmpeg from "ffmpeg";
 
