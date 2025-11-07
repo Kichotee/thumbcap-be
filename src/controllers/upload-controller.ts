@@ -1,5 +1,7 @@
 import { Application, Request, Response } from "express";
-import { UploadService } from "../services/upload.ts";
+import { UploadService } from "../services/upload";
+import { ApiError } from "@google-cloud/storage";
+import { AppAPIError } from "../utils/api-message";
 
 export class UploadController {
   private uploadService;
@@ -11,14 +13,16 @@ export class UploadController {
     try {
       const uploadServiceTest = new UploadService();
 
-      const url = await uploadServiceTest.uploadFile("index.ts");
+      const url = await uploadServiceTest.uploadFile(req.query.filename as string);
 
       res.status(200).json({
         data: {
           url,
         },
       });
-    } catch (error) {}
+    } catch (error:any) {
+      throw new AppAPIError({statusCode: error?.statusCode || 500, message: error?.message || ""})
+    }
   };
 
   process = async (req: Request, res: Response): Promise<void> => {
