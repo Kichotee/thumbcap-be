@@ -1,17 +1,39 @@
-  main:
-    params: [event]
-    steps:
-        - log_event:
-            call: sys.log
-            args:
-                text: ${event}
-                severity: INFO
-        - extract_bucket_object:
-            assign:
-            - bucket: ${event.data.bucket}
-            - object: ${event.data.name}
-        - return_bucket_object:
-                return:
-                    bucket: ${bucket}
-                    object: ${object}
+main:
+  params: [event]
+  steps:
+    - log_event:
+        call: sys.log
+        args:
+            text: ${event}
+            severity: INFO
+    
+    - extract_bucket_object:
+        assign:
+          - bucket: ${event.data.bucket}
+          - object: ${event.data.name}
+          
+    - call_processing_service: # 🚀 New step to call Cloud Run
+        call: http.post
+        args:
+            # 💡 IMPORTANT: Replace with your actual Cloud Run Service URL
+            url: "https://upload-service-222770506103.us-central1.run.app/api/v1/process-upload" 
+            body:
+                # Pass the extracted bucket and object name to the service
+                bucket: ${bucket}
+                object: ${object}
+            auth:
+                # Use OIDC for authenticated service-to-service calls
+                type: OIDC
+                # 💡 IMPORTANT: Replace with the BASE URL of your Cloud Run service
+                # (usually everything before the endpoint path like /process-file)
+                audience: "https://upload-service-222770506103.us-central1.run.app/api/v1" 
+        result: cloud_run_response
+
+    - return_result:
+        return: 
+          bucket: ${bucket}
+          object: ${object}
+          # Include the response from the service for debugging
+          service_status_code: ${cloud_run_response.code}
+          service_response_body: ${cloud_run_response.body}
   

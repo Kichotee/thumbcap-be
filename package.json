@@ -18,12 +18,12 @@
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "ffmpeg": "^0.0.4",
+    "tsc-alias": "^1.8.16",
     "tsx": "^4.20.6"
   },
   "devDependencies": {
     "@types/express": "^5.0.5",
     "@types/ffmpeg": "^1.0.7",
-    "tsc-alias": "^1.8.16",
     "typescript": "^5.2.2"
   }
 }

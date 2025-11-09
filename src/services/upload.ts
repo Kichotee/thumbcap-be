@@ -1,6 +1,8 @@
 import { Storage } from "@google-cloud/storage";
+import { exec } from "child_process";
+import { promisify } from "util";
 // Assuming keyfile is a JSON object with 'client_email' and 'private_key' -use locally
-import keyfile from "../absolute-surf-476512-k6-ea5d2e88dba5.json";
+// import keyfile from "../absolute-surf-476512-k6-ea5d2e88dba5.json" with {type:"json"};
 import { AppAPIError } from "../utils/api-message.js";
 import ffmpeg from "ffmpeg";
 import fs from "node:fs";
@@ -9,36 +11,37 @@ import path from "node:path";
 export class UploadService {
   private storage: Storage;
   private bucketName: string = "";
+  execPromise = promisify(exec);
 
   // The imported keyfile contents are available directly here
   // private credentials = keyfile;
-  private credentials: { client_email: string; private_key: string };
+  // private credentials: { client_email: string; private_key: string };
 
   constructor() {
-    const keyfilePath = path.resolve(
-      process.cwd(),
-      "src/absolute-surf-476512-k6-ea5d2e88dba5.json"
-    );
-    const raw = fs.readFileSync(keyfilePath, "utf-8");
-    this.credentials = JSON.parse(raw);
+    // const keyfilePath = path.resolve(
+    //   process.cwd(),
+    //   "src/absolute-surf-476512-k6-ea5d2e88dba5.json"
+    // );
+    // const raw = fs.readFileSync(keyfilePath, "utf-8");
+    // this.credentials = keyfile
     // 1. Check for the necessary keys in the imported JSON object
     // uncomment credential check locally
-    if (!this.credentials.private_key || !this.credentials.client_email) {
-      throw new Error(
-        "Service account key file is missing 'private_key' or 'client_email'."
-      );
-    }
+    // if (!this.credentials.private_key || !this.credentials.client_email) {
+    //   throw new Error(
+    //     "Service account key file is missing 'private_key' or 'client_email'."
+    //   );
+    // }
 
     // 2. 🔑 Correct Initialization: Pass the keyfile contents as 'credentials'
 
     // use locally
-    this.storage = new Storage({
-      credentials: {
-        client_email: this.credentials.client_email,
-        private_key: this.credentials.private_key,
-      },
-    });
-    // this.storage = new Storage();
+    // this.storage = new Storage({
+    //   credentials: {
+    //     client_email: this.credentials.client_email,
+    //     private_key: this.credentials.private_key,
+    //   },
+    // });
+    this.storage = new Storage();
   }
 
   async uploadFile(fileName: string) {
@@ -74,12 +77,19 @@ export class UploadService {
     objectName: string
   ): Promise<string> {
     const tempDir = "/tmp";
-    const tempVideoPath = `${tempDir}/${objectName}`;
-    const tempFramePath = `${tempDir}/processed-frame.jpg`; // Use a standard name for easier cleanup
+    // Extract just the file name to avoid nested directories in /tmp
+    const baseName = objectName.split("/").pop() || objectName;
+
+    // A safe, simple path in the temporary directory
+    const tempVideoPath = `${tempDir}/${baseName}`;
+    const tempFramePath = `${tempDir}/processed-frame.jpg`;
+    // ...
+    // Update the FFmpeg command to use the safe video path
 
     const bucket = this.storage.bucket(bucketName);
-    const file = bucket.file(objectName);
 
+    const file = bucket.file(objectName);
+    const ffmpegCommand = `ffmpeg -ss 00:00:02 -i ${tempVideoPath} -frames:v 1 ${tempFramePath}`;
     try {
       // 1. Download
       await file.download({ destination: tempVideoPath });
@@ -89,10 +99,13 @@ export class UploadService {
       // **This part needs to be replaced with a reliable promise-based FFmpeg execution.**
       // For demonstration, we use a simple synchronous placeholder:
       // You would typically use 'exec' or 'fluent-ffmpeg' here.
-      const ffmpegCommand = `ffmpeg -ss 00:00:05 -i ${tempVideoPath} -frames:v 1 ${tempFramePath}`;
-      // You would await the execution of this command here.
-      // For example: await runFfmpeg(ffmpegCommand);
-      console.log(`Executed FFmpeg command: ${ffmpegCommand}`);
+      const { stdout, stderr } = await this.execPromise(ffmpegCommand);
+      if (stderr) {
+        console.error("FFmpeg stderr:", stderr);
+        // Treat errors in stderr as a failure
+        throw new Error(`FFmpeg processing error: ${stderr}`);
+      }
+      console.log(`FFmpeg stdout: ${stdout}`);
       // --- END FFMPEG EXECUTION ---
 
       // 3. Upload
@@ -100,18 +113,24 @@ export class UploadService {
       await bucket.upload(tempFramePath, { destination: destinationPath });
       console.log(`Uploaded frame to ${destinationPath}`);
 
-      // 4. Cleanup
-      // Use fs.unlink or fs.rm to delete the temporary files
-      // fs.unlinkSync(tempVideoPath);
-      // fs.unlinkSync(tempFramePath);
-      console.log(`Cleaned up temp files.`);
-
       // Return the final path for the workflow
       return `gs://${bucketName}/${destinationPath}`;
     } catch (e: any) {
       console.error("Error in downloadAndProcess:", e);
       // Important: Re-throw to be caught by the Express error handler (Step 2)
-      throw new Error("Video processing failed.");
+      throw new Error(`Video processing failed. ${e.message}`);
+    } finally {
+      try {
+        await fs.unlink(tempVideoPath, () => {
+          console.log("cleanup process");
+        }); // Catch error if file doesn't exist
+        await fs.unlink(tempFramePath, () => {
+          console.log("Files removed");
+        });
+        console.log(`Cleaned up temp files.`);
+      } catch (cleanupError) {
+        console.warn("Cleanup failed, proceeding anyway:", cleanupError);
+      }
     }
   }
 }
