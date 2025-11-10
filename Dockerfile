@@ -23,6 +23,10 @@ FROM node:20-alpine
 # Set working directory
 WORKDIR /app
 
+RUN apk update && \
+    apk add --no-cache ffmpeg && \
+    rm -rf /var/cache/apk/*
+
 # Copy package files
 COPY package*.json ./
 
