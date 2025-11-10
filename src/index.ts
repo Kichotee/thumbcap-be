@@ -1,12 +1,31 @@
 import express from "express";
-import routes from "./routes/index.js";  // Add .js extension
+import routes from "./routes/index.js"; // Add .js extension
 import { errorMiddleWare } from "./middleware/error.middleware.js";
 import { UploadService } from "./services/upload.js";
+import path from "node:path";
 
+const uploadService = new UploadService();
 
+// Local FFmpeg test: use absolute paths to avoid cwd issues
+// (async () => {
+//   try {
+//     const inputPath = path.resolve(process.cwd(), "test.mp4");
+//     const outputPath = path.join("./src/tmp", "test-frame.jpg");
+//     const result = await uploadService.extractFrame(
+//       inputPath,
+//       outputPath,
+//       "00:00:02"
+//     );
+//     console.log("Extracted frame to:", result);
 
-const uploadService= new UploadService()
-uploadService.extractFrame("./test.mp4", "../", "00:00:02")
+//     // Verify output exists
+//     const exists = (await import("node:fs")).default.existsSync(outputPath);
+//     console.log("Output exists:", exists);
+//   } catch (e: any) {
+//     console.error("Local FFmpeg test failed:", e?.message || e);
+//   }
+// })();
+
 const app = express();
 
 // Parse JSON bodies
@@ -36,4 +55,4 @@ app.listen(port, () => {
 });
 
 //@ts-ignore
-app.use(errorMiddleWare)
+app.use(errorMiddleWare);
