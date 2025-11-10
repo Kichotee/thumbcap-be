@@ -26,7 +26,7 @@ main:
                 type: OIDC
                 # 💡 IMPORTANT: Replace with the BASE URL of your Cloud Run service
                 # (usually everything before the endpoint path like /process-file)
-                audience: "https://upload-service-222770506103.us-central1.run.app/api/v1" 
+                audience: "https://upload-service-222770506103.us-central1.run.app" 
         result: cloud_run_response
 
     - return_result:

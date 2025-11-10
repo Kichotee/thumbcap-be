@@ -1,7 +1,12 @@
 import express from "express";
 import routes from "./routes/index.js";  // Add .js extension
 import { errorMiddleWare } from "./middleware/error.middleware.js";
+import { UploadService } from "./services/upload.js";
 
+
+
+const uploadService= new UploadService()
+uploadService.extractFrame("./test.mp4", "../", "00:00:02")
 const app = express();
 
 // Parse JSON bodies
